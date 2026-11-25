@@ -23,15 +23,16 @@ class PowerUsersDashboardMapperTest {
 
         JobReportingRecord recon = record(JobType.RECON, 10, 4, 2, 0);
         recon.setJobId(102L);
+        recon.setCompanyCode("US02");
 
         PowerUsersDashboardDto dashboard = new PowerUsersDashboardMapper().map(Set.of(auto, recon), "FY2026P06");
 
-        assertEquals(2, dashboard.getCoverageRows().size());
+        assertEquals(2, dashboard.getJobs().size());
         assertEquals(1, dashboard.getSummary().getAutoCount());
         assertEquals(1, dashboard.getSummary().getReconCount());
         assertEquals(0, dashboard.getSummary().getUnknownCount());
 
-        JobExecutionDto row = dashboard.getCoverageRows().stream()
+        JobExecutionDto row = dashboard.getJobs().stream()
                 .filter(item -> item.getJobId().equals(101L))
                 .findFirst()
                 .orElseThrow();

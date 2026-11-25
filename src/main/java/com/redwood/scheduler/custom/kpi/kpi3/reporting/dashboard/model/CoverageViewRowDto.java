@@ -1,8 +1,11 @@
 package com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model;
 
 import com.redwood.scheduler.custom.kpi.kpi3.config.JobType;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.coverage.model.CoverageKey;
 
 public class CoverageViewRowDto {
+
+    private CoverageKey key;
 
     private String companyCode;
 
@@ -82,7 +85,8 @@ public class CoverageViewRowDto {
     @Override
     public String toString() {
         return "CoverageViewRowDto{" +
-                "companyCode='" + companyCode + '\'' +
+                "key='" + key + '\'' +
+                ", companyCode='" + companyCode + '\'' +
                 ", accountItem='" + accountItem + '\'' +
                 ", category='" + category + '\'' +
                 ", frequency='" + frequency + '\'' +
@@ -98,5 +102,13 @@ public class CoverageViewRowDto {
 
     public void setClearingType(JobType clearingType) {
         this.clearingType = clearingType;
+    }
+
+    public CoverageKey getKey() {
+        return key;
+    }
+
+    public void setKey(CoverageKey key) {
+        this.key = key;
     }
 }

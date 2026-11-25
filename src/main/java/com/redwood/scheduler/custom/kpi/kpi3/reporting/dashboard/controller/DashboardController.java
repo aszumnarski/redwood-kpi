@@ -22,8 +22,7 @@ public class DashboardController {
     private enum GetRoute {
         UI,
         INIT,
-        HEALTH,
-        COVERAGE,
+        COVERAGE_DASHBOARD,
         COVERAGE_DETAILS,
         SUMMARY,
         DETAILS,
@@ -93,27 +92,27 @@ public class DashboardController {
 
         GetRoute route = resolveGetRoute(path);
 
-        validateAccess(session, userName, route);
+        DashboardAccess access = getAccess(session, userName, route);
 
         switch (route) {
             case UI -> handleUi(session, response, log);
-            case INIT -> handleInit(session, response, userName, log);
-            case HEALTH -> handleHealth(response);
-            case COVERAGE -> handleCoverageDashboard(session, request, response, log);
-            case COVERAGE_DETAILS -> handleCoverageDetails(session, request, response, log);
-            case SUMMARY -> handleSummaryDashboard(session, request, response, log);
-            case DETAILS -> handleDetailsDashboard(session, request, response, log);
+            case INIT -> handleInit(session, response, access, log);
+            case COVERAGE_DASHBOARD -> handleCoverageDashboard(session, request, response, access, log);
+            case COVERAGE_DETAILS -> handleCoverageDetails(session, request, response, access, log);
+            case SUMMARY -> handleSummaryDashboard(session, request, response, access, log);
+            case DETAILS -> handleDetailsDashboard(session, request, response, access, log);
             default -> writeBadRequest(response, "Unknown endpoint: " + path);
         }
     }
 
     private GetRoute resolveGetRoute(String path) {
 
-        return switch (path) {
-            case "/ui" -> GetRoute.UI;
+        String apiPath = stripRestPrefix(path);
+
+        return switch (apiPath) {
+            case "/" -> GetRoute.UI;
             case "/init" -> GetRoute.INIT;
-            case "/health" -> GetRoute.HEALTH;
-            case "/coverage/dashboard" -> GetRoute.COVERAGE;
+            case "/coverage/dashboard" -> GetRoute.COVERAGE_DASHBOARD;
             case "/coverage/details" -> GetRoute.COVERAGE_DETAILS;
             case "/summary/dashboard" -> GetRoute.SUMMARY;
             case "/details/dashboard" -> GetRoute.DETAILS;
@@ -121,19 +120,27 @@ public class DashboardController {
         };
     }
 
-    private void validateAccess(SchedulerSession session, String userName, GetRoute route) {
+    private String stripRestPrefix(String path) {
+        if("/".equals(path)) return "/";
+        if ("/rest".equals(path)) {
+            return "/";
+        }
+        return path.substring("/rest".length());
+    }
 
-        if (route == GetRoute.HEALTH || route == GetRoute.UI) return;
+    private DashboardAccess getAccess(SchedulerSession session, String userName, GetRoute route) {
 
-        dashboardAccessProvider.validateAccess(session, userName);
+        if (route == GetRoute.UI) return null;
+
+        return dashboardAccessProvider.getAccess(session, userName);
     }
 
     private void handleInit(
             SchedulerSession session,
-            ExtensionPointHttpServletResponse response, String userName,
+            ExtensionPointHttpServletResponse response, DashboardAccess access,
             Logger log) throws Exception {
 
-        DashboardInitDto init = dashboardInitProvider.getInit(session, log);
+        DashboardInitDto init = dashboardInitProvider.getInit(session, access, log);
 
         response.setStatus(200);
 
@@ -146,13 +153,21 @@ public class DashboardController {
             SchedulerSession session,
             ExtensionPointHttpServletRequest request,
             ExtensionPointHttpServletResponse response,
+            DashboardAccess access,
             Logger log) throws Exception {
 
         ExtensionParameters params = request.getParameters();
-        String period = params.getParameter("period");
+
+        String fiscalYear = params.getParameter("fiscalYear");
+        String fiscalPeriod = params.getParameter("fiscalPeriod");
+
+        String period = "FY" + fiscalYear + "P" + fiscalPeriod;
+
         String companyCode = params.getParameter("companyCode");
         String accountItem = params.getParameter("accountItem");
-        CoverageDetailsDto details = coverageDetailsProvider.getDetails(session, period, companyCode, accountItem, log);
+
+
+        CoverageDetailsDto details = coverageDetailsProvider.getDetails(session, period, companyCode, accountItem, access, log);
 
         response.setStatus(200);
 
@@ -165,11 +180,17 @@ public class DashboardController {
             SchedulerSession session,
             ExtensionPointHttpServletRequest request,
             ExtensionPointHttpServletResponse response,
+            DashboardAccess access,
             Logger log) throws Exception {
 
         ExtensionParameters params = request.getParameters();
 
-        String period = params == null ? null : params.getParameter("period");
+        //String period = params == null ? null : params.getParameter("period");
+
+        String fiscalYear = params.getParameter("fiscalYear");
+        String fiscalPeriod = params.getParameter("fiscalPeriod");
+
+        String period = "FY" + fiscalYear + "P" + fiscalPeriod;
 
         CoverageDashboardDto dashboard = coverageDashboardProvider.getDashboard(session, period, log);
 
@@ -183,6 +204,7 @@ public class DashboardController {
             SchedulerSession session,
             ExtensionPointHttpServletRequest request,
             ExtensionPointHttpServletResponse response,
+            DashboardAccess access,
             Logger log) throws Exception {
 
         ExtensionParameters params = request.getParameters();
@@ -201,12 +223,22 @@ public class DashboardController {
             SchedulerSession session,
             ExtensionPointHttpServletRequest request,
             ExtensionPointHttpServletResponse response,
+            DashboardAccess access,
             Logger log) throws Exception {
 
         ExtensionParameters params = request.getParameters();
 
-        String period = params.getParameter("period");
+        String fiscalYear = params.getParameter("fiscalYear");
+        String fiscalPeriod = params.getParameter("fiscalPeriod");
+
+        String period = "FY" + fiscalYear + "P" + fiscalPeriod;
+
         String companyCode = params.getParameter("companyCode");
+
+        if (!access.hasCompanyAccess(companyCode)) {
+            throw new SecurityException("User does not have access to company " + companyCode);
+        }
+
         String accountItem = params.getParameter("accountItem");
 
         PowerUsersDashboardDto dashboard = powerUsersDashboardProvider.getDashboard(session, period, log);
@@ -215,20 +247,6 @@ public class DashboardController {
         response.setContentType("application/json; charset=UTF-8");
 
         MAPPER.writeValue(response.getWriter(), dashboard);
-    }
-
-    private void handleHealth(
-            ExtensionPointHttpServletResponse response)
-            throws Exception {
-
-        response.setStatus(200);
-        response.setContentType("application/json");
-
-        response.getWriter().println("""
-                {
-                  "status": "UP"
-                }
-                """);
     }
 
     private void handleUi(

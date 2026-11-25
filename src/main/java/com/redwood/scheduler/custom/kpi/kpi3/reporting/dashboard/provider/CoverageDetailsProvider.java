@@ -4,6 +4,7 @@ import com.redwood.scheduler.api.model.SchedulerSession;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.*;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.PowerUsersDashboardMapper;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.SummaryMapper;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.TrendMapper;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.detail.model.JobReportingRecord;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.summary.model.ReportingRecord;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.summary.repository.ReportingRepository;
@@ -20,13 +21,15 @@ public class CoverageDetailsProvider {
     private final SummaryMapper summaryMapper = new SummaryMapper();
     private final ReportingRepository reportingRepository = new ReportingRepository();
     private final PowerUsersDashboardMapper powerUsersDashboardMapper = new PowerUsersDashboardMapper();
+    private final TrendMapper trendMapper = new TrendMapper();
 
     private static final Map<String, List<ReportingRecord>> SUMMARY_CACHE = new ConcurrentHashMap<>();
-    public CoverageDetailsDto getDetails(SchedulerSession session, String period, String companyCode, String accountItem, Logger log) throws ParseException {
-        if (companyCode == null || accountItem == null) {
-            throw new IllegalArgumentException(
-                    "companyCode and accountItem are required");
+    public CoverageDetailsDto getDetails(SchedulerSession session, String period, String companyCode, String accountItem, DashboardAccess access, Logger log) throws ParseException {
+        if (companyCode == null || accountItem == null || period == null || period.isBlank()) {
+            throw new IllegalArgumentException("period, companyCode and accountItem are required");
         }
+
+        validateCompanyAccess(companyCode, access);
 
         DashboardContext context = contextProvider.getContext(session, period, log);
 
@@ -36,15 +39,26 @@ public class CoverageDetailsProvider {
 
         SummaryMetricsDto summary = loadSummaryMetrics(session,period,companyCode,accountItem);
 
+        TrendDto trend = trendMapper.map(history);
+
         if(summary == null) summary = buildSummaryFromHistory(history);
 
         CoverageDetailsDto result = new CoverageDetailsDto();
+
         result.setCoverage(coverage);
         result.setSummary(summary);
         result.setJobHistory(history);
+        result.setTrend(trend);
 
         return result;
 
+    }
+
+    private void validateCompanyAccess(String companyCode, DashboardAccess access) {
+
+        if (!access.hasCompanyAccess(companyCode)) {
+            throw new SecurityException("Access denied to company " + companyCode);
+        }
     }
 
     private List<JobExecutionDto> buildHistory(Set<JobReportingRecord> jobReportingRecords, String companyCode, String accountItem, String period) {

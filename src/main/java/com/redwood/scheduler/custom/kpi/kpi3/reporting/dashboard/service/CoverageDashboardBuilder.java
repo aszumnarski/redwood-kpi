@@ -57,6 +57,7 @@ public class CoverageDashboardBuilder {
 
         CoverageViewRowDto dto = new CoverageViewRowDto();
 
+        dto.setKey(status.getKey());
         dto.setCompanyCode(status.getCompanyCode() != null ? status.getCompanyCode() : status.getKey().getCompanyCode());
         dto.setAccountItem(status.getAccountItem() != null ? status.getAccountItem() : status.getKey().getAccountItem());
         dto.setCategory(status.getCategory());

@@ -1,9 +1,7 @@
 package com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service;
 
 import com.redwood.scheduler.custom.kpi.kpi3.config.JobType;
-import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.JobExecutionDto;
-import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.PowerUsersDashboardDto;
-import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.PowerUsersSummaryDto;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.*;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.detail.model.JobReportingRecord;
 
 
@@ -17,10 +15,138 @@ public class PowerUsersDashboardMapper {
         PowerUsersDashboardDto dashboard = new PowerUsersDashboardDto();
 
         dashboard.setSummary(buildSummary(report));
-
-        dashboard.setCoverageRows(buildCoverageRows(report,period));
+        dashboard.setJobs(buildCoverageRows(report,period));
+        dashboard.setJobsByCompany(buildJobsByCompany(report));
+        dashboard.setClearedItemsByCompany(buildClearedItemsByCompany(report));
+        dashboard.setMatchingRateByCompany(buildMatchingRateByCompany(report));
+        dashboard.setStatusByClearingType(buildStatusByClearingType(report));
 
         return dashboard;
+    }
+
+    private String safeStatus(String status) {
+
+        return status == null || status.isBlank()
+                ? "Unknown"
+                : status;
+    }
+
+    private List<ClearingTypeStatusDto> buildStatusByClearingType(
+            Set<JobReportingRecord> report) {
+
+        return report.stream()
+                .collect(Collectors.groupingBy(
+                        r -> r.getClearingType()
+                                + "|" +
+                                safeStatus(r.getStatus()),
+                        Collectors.counting()))
+                .entrySet()
+                .stream()
+                .map(entry -> {
+
+                    String[] parts =
+                            entry.getKey().split("\\|", 2);
+
+                    ClearingTypeStatusDto dto =
+                            new ClearingTypeStatusDto();
+
+                    dto.setClearingType(parts[0]);
+                    dto.setStatus(parts[1]);
+                    dto.setCount(entry.getValue());
+
+                    return dto;
+                })
+                .toList();
+    }
+
+    private List<DashboardBreakdownDto> buildMatchingRateByCompany(Set<JobReportingRecord> report) {
+
+        return report.stream()
+                .collect(Collectors.groupingBy(
+                        JobReportingRecord::getCompanyCode))
+                .entrySet()
+                .stream()
+                .map(entry -> {
+
+                    long open =
+                            entry.getValue()
+                                    .stream()
+                                    .mapToLong(r ->
+                                            r.getCounts().getOpen())
+                                    .sum();
+
+                    long proposed =
+                            entry.getValue()
+                                    .stream()
+                                    .mapToLong(r ->
+                                            r.getCounts().getProposed())
+                                    .sum();
+
+                    long rate =
+                            open == 0
+                                    ? 0
+                                    : Math.round(
+                                    proposed * 100.0 / open);
+
+                    DashboardBreakdownDto dto =
+                            new DashboardBreakdownDto();
+
+                    dto.setKey(entry.getKey());
+                    dto.setCount(rate);
+
+                    return dto;
+                })
+                .sorted(Comparator.comparingLong(
+                                DashboardBreakdownDto::getCount)
+                        .reversed())
+                .toList();
+    }
+
+    private List<DashboardBreakdownDto> buildJobsByCompany(Set<JobReportingRecord> report) {
+
+        return report.stream()
+                .collect(Collectors.groupingBy(
+                        JobReportingRecord::getCompanyCode,
+                        Collectors.counting()))
+                .entrySet()
+                .stream()
+                .map(entry -> {
+                    DashboardBreakdownDto dto =
+                            new DashboardBreakdownDto();
+
+                    dto.setKey(entry.getKey());
+                    dto.setCount(entry.getValue());
+
+                    return dto;
+                })
+                .sorted(Comparator.comparingLong(
+                                DashboardBreakdownDto::getCount)
+                        .reversed())
+                .toList();
+    }
+
+    private List<DashboardBreakdownDto> buildClearedItemsByCompany(Set<JobReportingRecord> report) {
+
+        return report.stream()
+                .collect(Collectors.groupingBy(
+                        JobReportingRecord::getCompanyCode,
+                        Collectors.summingLong(
+                                r -> r.getCounts().getCleared())))
+                .entrySet()
+                .stream()
+                .map(entry -> {
+                    DashboardBreakdownDto dto =
+                            new DashboardBreakdownDto();
+
+                    dto.setKey(entry.getKey());
+                    dto.setCount(entry.getValue());
+
+                    return dto;
+                })
+                .sorted(Comparator.comparingLong(
+                                DashboardBreakdownDto::getCount)
+                        .reversed())
+                .toList();
     }
 
     private PowerUsersSummaryDto buildSummary(Set<JobReportingRecord> report) {

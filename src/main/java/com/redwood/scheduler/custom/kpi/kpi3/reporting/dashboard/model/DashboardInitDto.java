@@ -1,36 +1,68 @@
 package com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class DashboardInitDto {
 
-    private String defaultPeriod;
+    private String defaultFiscalYear;
 
-    private List<String> periods;
+    private String defaultFiscalPeriod;
 
-    private List<String> companyCodes;
+    private List<String> availableFiscalYears;
 
-    public String getDefaultPeriod() {
-        return defaultPeriod;
+    private Map<String, List<String>> availableFiscalPeriods;
+
+    private List<String> availableCompanyCodes;
+
+    private boolean powerUser;
+
+    public String getDefaultFiscalYear() {
+        return defaultFiscalYear;
     }
 
-    public void setDefaultPeriod(String defaultPeriod) {
-        this.defaultPeriod = defaultPeriod;
+    public void setDefaultFiscalYear(String defaultFiscalYear) {
+        this.defaultFiscalYear = defaultFiscalYear;
     }
 
-    public List<String> getPeriods() {
-        return periods;
+    public String getDefaultFiscalPeriod() {
+        return defaultFiscalPeriod;
     }
 
-    public void setPeriods(List<String> periods) {
-        this.periods = periods;
+    public void setDefaultFiscalPeriod(String defaultFiscalPeriod) {
+        this.defaultFiscalPeriod = defaultFiscalPeriod;
     }
 
-    public List<String> getCompanyCodes() {
-        return companyCodes;
+    public List<String> getAvailableFiscalYears() {
+        return availableFiscalYears;
     }
 
-    public void setCompanyCodes(List<String> companyCodes) {
-        this.companyCodes = companyCodes;
+    public void setAvailableFiscalYears(List<String> availableFiscalYears) {
+        this.availableFiscalYears = availableFiscalYears;
+    }
+
+    public Map<String, List<String>> getAvailableFiscalPeriods() {
+        return availableFiscalPeriods;
+    }
+
+    public void setAvailableFiscalPeriods(Map<String, List<String>> availableFiscalPeriods) {
+        this.availableFiscalPeriods = availableFiscalPeriods;
+    }
+
+    public List<String> getAvailableCompanyCodes() {
+        return availableCompanyCodes;
+    }
+
+    public void setAvailableCompanyCodes(List<String> availableCompanyCodes) {
+        this.availableCompanyCodes = availableCompanyCodes;
+    }
+
+    public boolean isPowerUser() {
+        return powerUser;
+    }
+
+    public void setPowerUser(boolean powerUser) {
+        this.powerUser = powerUser;
     }
 }

@@ -10,6 +10,8 @@ public class CoverageDetailsDto {
 
     private List<JobExecutionDto> jobHistory;
 
+    private TrendDto trend;
+
     public CoverageViewRowDto getCoverage() {
         return coverage;
     }
@@ -32,5 +34,13 @@ public class CoverageDetailsDto {
 
     public void setJobHistory(List<JobExecutionDto> jobHistory) {
         this.jobHistory = jobHistory;
+    }
+
+    public TrendDto getTrend() {
+        return trend;
+    }
+
+    public void setTrend(TrendDto trend) {
+        this.trend = trend;
     }
 }

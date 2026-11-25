@@ -26,7 +26,18 @@ public class SummaryMapper {
     }
 
     public SummaryMetricsDto map(List<JobExecutionDto> records) {
+
+        if (records == null || records.isEmpty()) {
+            return null;
+        }
+
         SummaryMetricsDto dto = new SummaryMetricsDto();
+
+        dto.setOpenItems(0);
+        dto.setProposedItems(0);
+        dto.setClearedItems(0);
+        dto.setErrorItems(0);
+
         JobExecutionDto record = records.get(0);
         dto.setPeriod(record.getPeriod());
         dto.setCompanyCode(record.getCompanyCode());
