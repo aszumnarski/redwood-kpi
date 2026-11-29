@@ -1,69 +1,47 @@
 package com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model;
 
-import com.redwood.scheduler.custom.kpi.kpi3.reporting.coverage.model.CoverageReport;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.completeness.ReconConfiguration;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.coverage.model.ScheduledCoverageEntry;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.detail.model.JobReportingRecord;
 
-import java.util.List;
 import java.util.Set;
 
 public class DashboardContext {
 
-    private String period;
+    private final String period;
 
-    private Set<JobReportingRecord> jobReportingRecords;
+    private final Set<ReconConfiguration> configurations;
 
-    private CoverageReport coverageReport;
+    private final Set<JobReportingRecord> jobReportingRecords;
 
-    private DashboardSummaryDto summary;
+    private final Set<ScheduledCoverageEntry> scheduledEntries;
 
-    private List<CoverageViewRowDto> coverageRows;
+    public DashboardContext(
+            String period,
+            Set<ReconConfiguration> configurations,
+            Set<JobReportingRecord> jobReportingRecords,
+            Set<ScheduledCoverageEntry> scheduledEntries) {
 
-    public DashboardContext() {
+        this.period = period;
+        this.configurations = configurations;
+        this.jobReportingRecords = jobReportingRecords;
+        this.scheduledEntries = scheduledEntries;
     }
+
 
     public String getPeriod() {
         return period;
     }
 
-    public void setPeriod(String period) {
-        this.period = period;
-    }
-
-    public CoverageReport getCoverageReport() {
-        return coverageReport;
-    }
-
-    public void setCoverageReport(
-            CoverageReport coverageReport) {
-
-        this.coverageReport = coverageReport;
-    }
-
-    public DashboardSummaryDto getSummary() {
-        return summary;
-    }
-
-    public void setSummary(
-            DashboardSummaryDto summary) {
-
-        this.summary = summary;
-    }
-
-    public List<CoverageViewRowDto> getCoverageRows() {
-        return coverageRows;
-    }
-
-    public void setCoverageRows(
-            List<CoverageViewRowDto> coverageRows) {
-
-        this.coverageRows = coverageRows;
+    public Set<ReconConfiguration> getConfigurations() {
+        return configurations;
     }
 
     public Set<JobReportingRecord> getJobReportingRecords() {
         return jobReportingRecords;
     }
 
-    public void setJobReportingRecords(Set<JobReportingRecord> jobReportingRecords) {
-        this.jobReportingRecords = jobReportingRecords;
+    public Set<ScheduledCoverageEntry> getScheduledEntries() {
+        return scheduledEntries;
     }
 }

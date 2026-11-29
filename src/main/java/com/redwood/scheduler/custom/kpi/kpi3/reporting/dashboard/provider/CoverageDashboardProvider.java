@@ -1,8 +1,12 @@
 package com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.provider;
 
 import com.redwood.scheduler.api.model.SchedulerSession;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.coverage.model.CoverageReport;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.coverage.service.CoverageBuilderService;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.CoverageDashboardDto;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.DashboardContext;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.DashboardFilter;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.CoverageDashboardBuilder;
 import com.redwood.scheduler.infrastructure.logging.api.Logger;
 
 import java.text.ParseException;
@@ -10,16 +14,19 @@ import java.text.ParseException;
 public class CoverageDashboardProvider {
 
     private final DashboardContextProvider contextProvider = new DashboardContextProvider();
+    private final CoverageBuilderService coverageBuilderService = new CoverageBuilderService();
+    private final CoverageDashboardBuilder coverageDashboardBuilder = new CoverageDashboardBuilder();
 
-    public CoverageDashboardDto getDashboard(SchedulerSession session, String period, Logger log) throws ParseException {
+    public CoverageDashboardDto getDashboard(SchedulerSession session, DashboardFilter filter, Logger log) throws ParseException {
 
-        DashboardContext context = contextProvider.getContext(session, period, log);
+        DashboardContext context = contextProvider.getContext(session, filter, log);
+
+        CoverageReport report = coverageBuilderService.build(context.getConfigurations(), context.getJobReportingRecords(), context.getScheduledEntries());
 
         CoverageDashboardDto dto = new CoverageDashboardDto();
 
-        dto.setSummary(context.getSummary());
-
-        dto.setCoverageRows(context.getCoverageRows());
+        dto.setSummary(coverageDashboardBuilder.buildSummary(report));
+        dto.setCoverageRows(coverageDashboardBuilder.buildCoverageRows(report));
 
         return dto;
     }

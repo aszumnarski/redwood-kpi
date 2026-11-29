@@ -10,6 +10,8 @@ import java.util.stream.Collectors;
 
 public class PowerUsersDashboardMapper {
 
+    private final JobExecutionMapper mapper = new JobExecutionMapper();
+
     public PowerUsersDashboardDto map(Set<JobReportingRecord> report, String period) {
 
         PowerUsersDashboardDto dashboard = new PowerUsersDashboardDto();
@@ -161,36 +163,10 @@ public class PowerUsersDashboardMapper {
     private Set<JobExecutionDto> buildCoverageRows(Set<JobReportingRecord> report,String period) {
         Set<JobExecutionDto> result = new HashSet<>();
         for (JobReportingRecord record : report) {
-            result.add(toJobExecutionRow(record,period));
+            result.add(mapper.toJobExecutionRow(record,period));
         }
         return result;
 
-    }
-
-    public JobExecutionDto toJobExecutionRow(JobReportingRecord record, String period) {
-        JobExecutionDto dto = new JobExecutionDto();
-        dto.setPeriod(period);
-        dto.setCompanyCode(record.getCompanyCode());
-        dto.setAccountItem(record.getAccountItem());
-        dto.setAccountType(record.getAccountType());
-        dto.setClearingType(record.getClearingType());
-        dto.setJobId(record.getJobId());
-        dto.setJobName(record.getJobName());
-        dto.setRunDate(record.getRunDate() == null ? "" : record.getRunDate().toString());
-        dto.setScheduleDate(record.getScheduleDate() == null ? "" : record.getScheduleDate().toString());
-        dto.setStatus(record.getStatus());
-        dto.setErrorDescription(record.getErrorDescription());
-        dto.setUserIds(record.getUserIds());
-        dto.setLinkId(record.getLinkId());
-        dto.setOpenItems(record.getCounts().getOpen());
-        dto.setProposedItems(record.getCounts().getProposed());
-        dto.setClearedItems(record.getCounts().getCleared());
-        dto.setErrorItems(record.getCounts().getErrors());
-        dto.setMatchingRate(record.getMatchingRate());
-        dto.setMatchedClearedRate(record.getMatchedClearRate());
-        dto.setClearingRate(record.getClearingRate());
-
-        return dto;
     }
 
 }

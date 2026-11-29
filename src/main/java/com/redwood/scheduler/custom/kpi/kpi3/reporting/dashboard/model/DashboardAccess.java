@@ -37,4 +37,8 @@ public class DashboardAccess {
     public boolean hasCompanyAccess(String companyCode) {
         return isAdmin() || companyCodes.contains(companyCode);
     }
+
+    public boolean isFullAccess(){
+        return isAdmin();
+    }
 }

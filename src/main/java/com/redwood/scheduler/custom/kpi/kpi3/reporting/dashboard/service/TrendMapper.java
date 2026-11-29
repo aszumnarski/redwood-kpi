@@ -1,17 +1,17 @@
 package com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service;
 
-import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.JobExecutionDto;
-import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.TrendDto;
-import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.TrendPointDto;
-import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.TrendSummaryDto;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.*;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 public class TrendMapper {
 
-    public TrendDto map(List<JobExecutionDto> history) {
+    private final TrendMetricsCalculator calculator = new TrendMetricsCalculator();
+    private final TrendAggregator aggregator = new TrendAggregator();
+
+    public TrendDto mapDaily(List<JobExecutionDto> history) {
 
         TrendDto dto = new TrendDto();
 
@@ -24,96 +24,77 @@ public class TrendMapper {
         }
 
         dto.setSummary(buildSummary(history));
-        dto.setPoints(buildPoints(history));
+        dto.setPoints(buildPoints(aggregator.aggregateDaily(history)));
 
         return dto;
     }
 
-    private TrendSummaryDto buildSummary(List<JobExecutionDto> history) {
+    public TrendDto mapWeekly(List<JobExecutionDto> history) {
+
+        TrendDto dto = new TrendDto();
+
+        if (history == null || history.isEmpty()) {
+
+            dto.setSummary(new TrendSummaryDto());
+            dto.setPoints(List.of());
+
+            return dto;
+        }
+
+        dto.setSummary(buildSummary(history));
+        dto.setPoints(buildPoints(aggregator.aggregateWeekly(history)));
+
+        return dto;
+    }
+
+    private TrendSummaryDto buildSummary(
+            List<JobExecutionDto> history) {
+
+        TrendMetricsDto metrics = calculator.calculate(history);
 
         TrendSummaryDto dto = new TrendSummaryDto();
 
-        dto.setInScope(0);
-        dto.setExecuted(0);
-        dto.setCompleted(0);
-        dto.setNoOpenItems(0);
-        dto.setError(0);
-        dto.setNotYetGenerated(0);
-
-        for (JobExecutionDto record : history) {
-
-            int openItems = safe(record.getOpenItems());
-
-            dto.setInScope(dto.getInScope() + openItems);
-            dto.setExecuted(dto.getExecuted() + openItems);
-
-            if (isCompleted(record)) {
-
-                dto.setCompleted(dto.getCompleted() + openItems);
-
-                if (openItems == 0) {
-
-                    dto.setNoOpenItems(dto.getNoOpenItems() + 1);
-                }
-            }
-
-            if (isError(record)) {
-
-                dto.setError(dto.getError() + safe(record.getErrorItems()));
-            }
-        }
+        applyMetrics(metrics, dto);
 
         return dto;
     }
 
-    private List<TrendPointDto> buildPoints(
-            List<JobExecutionDto> history) {
+    private void applyMetrics(
+            TrendMetricsDto source,
+            TrendMetricsDto target) {
+
+        target.setInScope(source.getInScope());
+        target.setExecuted(source.getExecuted());
+        target.setCompleted(source.getCompleted());
+        target.setNoOpenItems(source.getNoOpenItems());
+        target.setError(source.getError());
+        target.setNotYetGenerated(source.getNotYetGenerated());
+    }
+
+    private List<TrendPointDto> buildPoints(Map<String, List<JobExecutionDto>> buckets) {
 
         List<TrendPointDto> points = new ArrayList<>();
 
-        history.stream()
-                .sorted(Comparator.comparing(
-                        JobExecutionDto::getScheduleDate,
-                        Comparator.nullsLast(
-                                String::compareTo)))
-                .forEach(record -> {
+        for (Map.Entry<String, List<JobExecutionDto>> entry : buckets.entrySet()) {
 
-                    TrendPointDto point = new TrendPointDto();
-
-                    int openItems = safe(record.getOpenItems());
-
-                    point.setBucket(record.getScheduleDate());
-
-                    point.setInScope(openItems);
-
-                    point.setExecuted(openItems);
-
-                    point.setCompleted(isCompleted(record) ? openItems : 0);
-
-                    point.setNoOpenItems(isCompleted(record) && openItems == 0 ? 1 : 0);
-
-                    point.setError(isError(record) ? safe(record.getErrorItems()) : 0);
-
-                    point.setNotYetGenerated(0);
-
-                    points.add(point);
-                });
+            points.add(buildPoint(entry.getKey(), entry.getValue()));
+        }
 
         return points;
     }
 
-    private boolean isCompleted(JobExecutionDto record) {
+    private TrendPointDto buildPoint(
+            String bucket,
+            List<JobExecutionDto> records) {
 
-        return "COMPLETED".equalsIgnoreCase(record.getStatus());
-    }
+        TrendMetricsDto metrics = calculator.calculate(records);
 
-    private boolean isError(JobExecutionDto record) {
+        TrendPointDto dto = new TrendPointDto();
 
-        return "ERROR".equalsIgnoreCase(record.getStatus());
-    }
+        dto.setBucket(bucket);
 
-    private int safe(Integer value) {
+        applyMetrics(metrics, dto);
 
-        return value == null ? 0 : value;
+        return dto;
     }
 }

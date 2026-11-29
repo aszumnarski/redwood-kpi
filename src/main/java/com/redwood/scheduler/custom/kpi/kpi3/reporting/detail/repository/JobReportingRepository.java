@@ -3,6 +3,7 @@ package com.redwood.scheduler.custom.kpi.kpi3.reporting.detail.repository;
 import com.redwood.scheduler.api.exception.SchedulerAPIPersistenceException;
 import com.redwood.scheduler.api.model.*;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.detail.model.JobReportingRecord;
+import com.redwood.scheduler.infrastructure.logging.api.Logger;
 
 import java.text.ParseException;
 import java.util.*;
@@ -102,7 +103,7 @@ public class JobReportingRepository {
         return "KPI3_JOB_REPORTING_" + period.replace("FY", "").replace("P", "_");
     }
 
-    public Set<JobReportingRecord> findByPeriod(SchedulerSession session, String period) throws ParseException {
+    public Set<JobReportingRecord> findByPeriod(SchedulerSession session, String period, Logger log) throws ParseException {
         String tableName = getCurrentPeriodTableName(period);
         Iterator<TableValue> it = session.executeObjectQuery(TableValue.TYPE,"select tv.* from TableValue tv join Table t on tv.Table = t.UniqueId and t.Name = ?", tableName);
         Map<String,List<TableValue>> values = new HashMap<>();

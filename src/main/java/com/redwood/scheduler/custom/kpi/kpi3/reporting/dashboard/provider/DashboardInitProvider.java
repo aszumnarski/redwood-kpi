@@ -5,6 +5,7 @@ import com.redwood.scheduler.api.model.Table;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.completeness.MasterTableDefinition;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.completeness.MasterTableDefinitionRepository;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.DashboardAccess;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.DashboardFilter;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.DashboardInitDto;
 import com.redwood.scheduler.infrastructure.logging.api.Logger;
 
@@ -13,10 +14,10 @@ import java.util.stream.Collectors;
 
 public class DashboardInitProvider {
 
-    public DashboardInitDto getInit(SchedulerSession session, DashboardAccess access, Logger log) {
+    public DashboardInitDto getInit(SchedulerSession session, DashboardFilter filter, Logger log) {
 
         DashboardInitDto dto = new DashboardInitDto();
-        dto.setAvailableCompanyCodes(loadAvailableCompanyCodes(session,access));
+        dto.setAvailableCompanyCodes(loadAvailableCompanyCodes(session,filter.getAccess()));
         Map<String, List<String>> periods = loadAvailablePeriods(session);
 
         if (periods.isEmpty()) throw new IllegalStateException("No KPI3 reporting tables found");
@@ -39,7 +40,7 @@ public class DashboardInitProvider {
                         .orElseThrow();
         dto.setDefaultFiscalPeriod(defaultFiscalPeriod);
         dto.setDefaultFiscalYear(defaultFiscalYear);
-        dto.setPowerUser(access.isAdmin());
+        dto.setPowerUser(filter.getAccess().isAdmin());
 
         return dto;
     }

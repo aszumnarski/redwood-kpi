@@ -2,7 +2,7 @@ package com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.provider;
 
 import com.redwood.scheduler.api.model.SchedulerSession;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.*;
-import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.PowerUsersDashboardMapper;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.JobExecutionMapper;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.SummaryMapper;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.TrendMapper;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.detail.model.JobReportingRecord;
@@ -20,26 +20,39 @@ public class CoverageDetailsProvider {
     private final DashboardContextProvider contextProvider = new DashboardContextProvider();
     private final SummaryMapper summaryMapper = new SummaryMapper();
     private final ReportingRepository reportingRepository = new ReportingRepository();
-    private final PowerUsersDashboardMapper powerUsersDashboardMapper = new PowerUsersDashboardMapper();
+    private final JobExecutionMapper jobExecutionMapper = new JobExecutionMapper();
     private final TrendMapper trendMapper = new TrendMapper();
+    private final CoverageDashboardProvider coverageDashboardProvider = new CoverageDashboardProvider();
 
     private static final Map<String, List<ReportingRecord>> SUMMARY_CACHE = new ConcurrentHashMap<>();
-    public CoverageDetailsDto getDetails(SchedulerSession session, String period, String companyCode, String accountItem, DashboardAccess access, Logger log) throws ParseException {
-        if (companyCode == null || accountItem == null || period == null || period.isBlank()) {
+
+    public CoverageDetailsDto getDetails(SchedulerSession session, DashboardFilter filter, Logger log) throws ParseException {
+        if (filter.getCompanyCode() == null || filter.getAccountItem() == null || filter.getPeriod() == null || filter.getPeriod().isBlank()) {
             throw new IllegalArgumentException("period, companyCode and accountItem are required");
         }
 
-        validateCompanyAccess(companyCode, access);
+        validateCompanyAccess(filter.getCompanyCode(), filter.getAccess());
 
-        DashboardContext context = contextProvider.getContext(session, period, log);
+        DashboardContext context = contextProvider.getContext(session, filter, log);
 
-        CoverageViewRowDto coverage = findCoverageRow(context.getCoverageRows(),companyCode,accountItem);
+        CoverageDashboardDto dashboard = coverageDashboardProvider.getDashboard(session, filter, log);
 
-        List<JobExecutionDto> history = buildHistory(context.getJobReportingRecords(),companyCode,accountItem,period);
+        CoverageViewRowDto coverage = findCoverageRow(dashboard.getCoverageRows(),filter.getCompanyCode(),filter.getAccountItem());
 
-        SummaryMetricsDto summary = loadSummaryMetrics(session,period,companyCode,accountItem);
+        List<JobExecutionDto> history = buildHistory(context.getJobReportingRecords(),filter.getCompanyCode(),filter.getAccountItem(),filter.getPeriod());
 
-        TrendDto trend = trendMapper.map(history);
+        SummaryMetricsDto summary = loadSummaryMetrics(session,filter.getPeriod(),filter.getCompanyCode(),filter.getAccountItem());
+
+        TrendDto trend;
+
+        if ("weekly".equalsIgnoreCase(filter.getView())) {
+
+            trend = trendMapper.mapWeekly(history);
+
+        } else {
+
+            trend = trendMapper.mapDaily(history);
+        }
 
         if(summary == null) summary = buildSummaryFromHistory(history);
 
@@ -65,7 +78,7 @@ public class CoverageDetailsProvider {
         return jobReportingRecords.stream()
                 .filter(r -> companyCode.equals(r.getCompanyCode()))
                 .filter(r -> accountItem.equals(r.getAccountItem()))
-                .map(r -> powerUsersDashboardMapper.toJobExecutionRow(r, period))
+                .map(r -> jobExecutionMapper.toJobExecutionRow(r, period))
                 .toList();
     }
 

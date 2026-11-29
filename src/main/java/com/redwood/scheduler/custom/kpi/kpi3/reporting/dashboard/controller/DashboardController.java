@@ -13,6 +13,8 @@ import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.*;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.provider.*;
 import com.redwood.scheduler.infrastructure.logging.api.Logger;
 
+import java.io.IOException;
+import java.text.ParseException;
 import java.util.List;
 
 public class DashboardController {
@@ -26,6 +28,7 @@ public class DashboardController {
         COVERAGE_DETAILS,
         SUMMARY,
         DETAILS,
+        TRENDS,
         UNKNOWN
     }
 
@@ -35,6 +38,7 @@ public class DashboardController {
     private final CoverageDetailsProvider coverageDetailsProvider = new CoverageDetailsProvider();
     private final CoverageSummaryProvider coverageSummaryProvider = new CoverageSummaryProvider();
     private final DashboardInitProvider dashboardInitProvider = new DashboardInitProvider();
+    private final TrendDashboardProvider trendDashboardProvider = new TrendDashboardProvider();
 
     public void execute(
             SchedulerSession session,
@@ -46,10 +50,11 @@ public class DashboardController {
         try {
 
             String method = request.getMethod();
+            ExtensionParameters params = request.getParameters();
             String path = normalizePath(request.getPathInfo());
 
             if ("GET".equals(method)) {
-                handleGet(session, request, response, path, userName, log);
+                handleGet(session, params, response, path, userName, log);
                 return;
             }
 
@@ -87,22 +92,37 @@ public class DashboardController {
         return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
     }
 
-    private void handleGet(SchedulerSession session, ExtensionPointHttpServletRequest request, ExtensionPointHttpServletResponse response, String path, String userName, Logger log)
+    private void handleGet(SchedulerSession session, ExtensionParameters params, ExtensionPointHttpServletResponse response, String path, String userName, Logger log)
             throws Exception {
 
         GetRoute route = resolveGetRoute(path);
 
         DashboardAccess access = getAccess(session, userName, route);
 
+        DashboardFilter filter = getFilter(params,access);
+
         switch (route) {
             case UI -> handleUi(session, response, log);
-            case INIT -> handleInit(session, response, access, log);
-            case COVERAGE_DASHBOARD -> handleCoverageDashboard(session, request, response, access, log);
-            case COVERAGE_DETAILS -> handleCoverageDetails(session, request, response, access, log);
-            case SUMMARY -> handleSummaryDashboard(session, request, response, access, log);
-            case DETAILS -> handleDetailsDashboard(session, request, response, access, log);
-            default -> writeBadRequest(response, "Unknown endpoint: " + path);
+            case INIT -> handleInit(session, response, filter, log);
+            case COVERAGE_DASHBOARD -> handleCoverageDashboard(session, response, filter, log);
+            case COVERAGE_DETAILS -> handleCoverageDetails(session, response, filter, log);
+            case SUMMARY -> handleSummaryDashboard(session, response, filter, log);
+            case DETAILS -> handleDetailsDashboard(session, response, filter, log);
+            case TRENDS -> handleTrendsDashboard(session, response, filter, log);
+            case UNKNOWN -> writeBadRequest(response, "Unknown endpoint: " + path);
         }
+    }
+
+    private void handleTrendsDashboard(SchedulerSession session, ExtensionPointHttpServletResponse response,
+                                       DashboardFilter filter, Logger log) throws IOException, ParseException {
+
+        TrendDto details = trendDashboardProvider.getDashboard(session, filter, log);
+
+        response.setStatus(200);
+
+        response.setContentType("application/json; charset=UTF-8");
+
+        MAPPER.writeValue(response.getWriter(), details);
     }
 
     private GetRoute resolveGetRoute(String path) {
@@ -116,6 +136,7 @@ public class DashboardController {
             case "/coverage/details" -> GetRoute.COVERAGE_DETAILS;
             case "/summary/dashboard" -> GetRoute.SUMMARY;
             case "/details/dashboard" -> GetRoute.DETAILS;
+            case "/trends/dashboard" -> GetRoute.TRENDS;
             default -> GetRoute.UNKNOWN;
         };
     }
@@ -128,6 +149,35 @@ public class DashboardController {
         return path.substring("/rest".length());
     }
 
+    private DashboardFilter getFilter(ExtensionParameters params,DashboardAccess access){
+        DashboardFilter filter = new DashboardFilter();
+
+        String fiscalYear = params.getParameter("fiscalYear");
+        String fiscalPeriod = params.getParameter("fiscalPeriod");
+
+        String period = null;
+
+        if (fiscalYear != null && fiscalPeriod != null) {
+
+            period = "FY" + fiscalYear + "P" + fiscalPeriod;
+        }
+
+        String companyCode = params.getParameter("companyCode");
+        String accountItem = params.getParameter("accountItem");
+
+        String view = params.getParameter("view");
+
+        filter.setPeriod(period);
+        filter.setCompanyCode(companyCode);
+        filter.setAccountItem(accountItem);
+        filter.setAccess(access);
+        filter.setView(view == null ? "daily" : view.toLowerCase());
+
+
+        return filter;
+
+    }
+
     private DashboardAccess getAccess(SchedulerSession session, String userName, GetRoute route) {
 
         if (route == GetRoute.UI) return null;
@@ -137,10 +187,10 @@ public class DashboardController {
 
     private void handleInit(
             SchedulerSession session,
-            ExtensionPointHttpServletResponse response, DashboardAccess access,
+            ExtensionPointHttpServletResponse response, DashboardFilter filter,
             Logger log) throws Exception {
 
-        DashboardInitDto init = dashboardInitProvider.getInit(session, access, log);
+        DashboardInitDto init = dashboardInitProvider.getInit(session, filter, log);
 
         response.setStatus(200);
 
@@ -151,23 +201,11 @@ public class DashboardController {
 
     private void handleCoverageDetails(
             SchedulerSession session,
-            ExtensionPointHttpServletRequest request,
             ExtensionPointHttpServletResponse response,
-            DashboardAccess access,
+            DashboardFilter filter,
             Logger log) throws Exception {
 
-        ExtensionParameters params = request.getParameters();
-
-        String fiscalYear = params.getParameter("fiscalYear");
-        String fiscalPeriod = params.getParameter("fiscalPeriod");
-
-        String period = "FY" + fiscalYear + "P" + fiscalPeriod;
-
-        String companyCode = params.getParameter("companyCode");
-        String accountItem = params.getParameter("accountItem");
-
-
-        CoverageDetailsDto details = coverageDetailsProvider.getDetails(session, period, companyCode, accountItem, access, log);
+        CoverageDetailsDto details = coverageDetailsProvider.getDetails(session, filter, log);
 
         response.setStatus(200);
 
@@ -178,21 +216,11 @@ public class DashboardController {
 
     private void handleCoverageDashboard(
             SchedulerSession session,
-            ExtensionPointHttpServletRequest request,
             ExtensionPointHttpServletResponse response,
-            DashboardAccess access,
+            DashboardFilter filter,
             Logger log) throws Exception {
 
-        ExtensionParameters params = request.getParameters();
-
-        //String period = params == null ? null : params.getParameter("period");
-
-        String fiscalYear = params.getParameter("fiscalYear");
-        String fiscalPeriod = params.getParameter("fiscalPeriod");
-
-        String period = "FY" + fiscalYear + "P" + fiscalPeriod;
-
-        CoverageDashboardDto dashboard = coverageDashboardProvider.getDashboard(session, period, log);
+        CoverageDashboardDto dashboard = coverageDashboardProvider.getDashboard(session, filter, log);
 
         response.setStatus(200);
         response.setContentType("application/json; charset=UTF-8");
@@ -202,16 +230,11 @@ public class DashboardController {
 
     private void handleSummaryDashboard(
             SchedulerSession session,
-            ExtensionPointHttpServletRequest request,
             ExtensionPointHttpServletResponse response,
-            DashboardAccess access,
+            DashboardFilter filter,
             Logger log) throws Exception {
 
-        ExtensionParameters params = request.getParameters();
-
-        String period = params.getParameter("period");
-
-        List<SummaryMetricsDto> details = coverageSummaryProvider.getPeriodSummary(session, period, log);
+        List<SummaryMetricsDto> details = coverageSummaryProvider.getPeriodSummary(session, filter, log);
 
         response.setStatus(200);
         response.setContentType("application/json; charset=UTF-8");
@@ -221,27 +244,11 @@ public class DashboardController {
 
     private void handleDetailsDashboard(
             SchedulerSession session,
-            ExtensionPointHttpServletRequest request,
             ExtensionPointHttpServletResponse response,
-            DashboardAccess access,
+            DashboardFilter filter,
             Logger log) throws Exception {
 
-        ExtensionParameters params = request.getParameters();
-
-        String fiscalYear = params.getParameter("fiscalYear");
-        String fiscalPeriod = params.getParameter("fiscalPeriod");
-
-        String period = "FY" + fiscalYear + "P" + fiscalPeriod;
-
-        String companyCode = params.getParameter("companyCode");
-
-        if (!access.hasCompanyAccess(companyCode)) {
-            throw new SecurityException("User does not have access to company " + companyCode);
-        }
-
-        String accountItem = params.getParameter("accountItem");
-
-        PowerUsersDashboardDto dashboard = powerUsersDashboardProvider.getDashboard(session, period, log);
+        PowerUsersDashboardDto dashboard = powerUsersDashboardProvider.getDashboard(session, filter, log);
 
         response.setStatus(200);
         response.setContentType("application/json; charset=UTF-8");
