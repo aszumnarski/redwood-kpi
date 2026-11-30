@@ -55,8 +55,6 @@ public class DashboardContextProvider {
         return context;
     }
 
-
-
     private DashboardContext applyAccess(DashboardContext context, DashboardAccess access)
     {
         if (access.isFullAccess()) return context;

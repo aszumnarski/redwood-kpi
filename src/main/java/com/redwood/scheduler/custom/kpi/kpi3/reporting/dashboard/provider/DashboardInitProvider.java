@@ -74,14 +74,11 @@ public class DashboardInitProvider {
         return periods;
     }
 
-    private List<String> loadAvailableCompanyCodes(
-            SchedulerSession session,
-            DashboardAccess access) {
+    private List<String> loadAvailableCompanyCodes(SchedulerSession session, DashboardAccess access) {
 
         List<String> configuredCompanies = loadConfiguredCompanyCodes(session);
 
         if (access.isAdmin()) return configuredCompanies;
-
 
         return configuredCompanies.stream().filter(access.getCompanyCodes()::contains).collect(Collectors.toList());
     }
@@ -93,6 +90,7 @@ public class DashboardInitProvider {
                 .loadConfigurations(session)
                 .stream()
                 .map(MasterTableDefinition::getCompanyCode)
+                .distinct()
                 .sorted().collect(Collectors.toList());
     }
 

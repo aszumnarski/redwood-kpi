@@ -2,6 +2,7 @@ package com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.provider;
 
 import com.redwood.scheduler.api.model.SchedulerSession;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.*;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.DashboardContextFilter;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.JobExecutionMapper;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.SummaryMapper;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.TrendMapper;
@@ -18,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class CoverageDetailsProvider {
     private final DashboardContextProvider contextProvider = new DashboardContextProvider();
+    private final DashboardContextFilter contextFilter = new DashboardContextFilter();
     private final SummaryMapper summaryMapper = new SummaryMapper();
     private final ReportingRepository reportingRepository = new ReportingRepository();
     private final JobExecutionMapper jobExecutionMapper = new JobExecutionMapper();
@@ -35,11 +37,13 @@ public class CoverageDetailsProvider {
 
         DashboardContext context = contextProvider.getContext(session, filter, log);
 
+        DashboardContext filteredContext = contextFilter.apply(context, filter);
+
         CoverageDashboardDto dashboard = coverageDashboardProvider.getDashboard(session, filter, log);
 
         CoverageViewRowDto coverage = findCoverageRow(dashboard.getCoverageRows(),filter.getCompanyCode(),filter.getAccountItem());
 
-        List<JobExecutionDto> history = buildHistory(context.getJobReportingRecords(),filter.getCompanyCode(),filter.getAccountItem(),filter.getPeriod());
+        List<JobExecutionDto> history = buildHistory(filteredContext.getJobReportingRecords(),filter.getCompanyCode(),filter.getAccountItem(),filter.getPeriod());
 
         SummaryMetricsDto summary = loadSummaryMetrics(session,filter.getPeriod(),filter.getCompanyCode(),filter.getAccountItem());
 

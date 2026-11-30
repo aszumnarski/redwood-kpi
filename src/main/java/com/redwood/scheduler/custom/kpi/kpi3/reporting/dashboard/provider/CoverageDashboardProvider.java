@@ -7,6 +7,7 @@ import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.CoverageD
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.DashboardContext;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.DashboardFilter;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.CoverageDashboardBuilder;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.DashboardContextFilter;
 import com.redwood.scheduler.infrastructure.logging.api.Logger;
 
 import java.text.ParseException;
@@ -14,6 +15,7 @@ import java.text.ParseException;
 public class CoverageDashboardProvider {
 
     private final DashboardContextProvider contextProvider = new DashboardContextProvider();
+    private final DashboardContextFilter contextFilter = new DashboardContextFilter();
     private final CoverageBuilderService coverageBuilderService = new CoverageBuilderService();
     private final CoverageDashboardBuilder coverageDashboardBuilder = new CoverageDashboardBuilder();
 
@@ -21,7 +23,9 @@ public class CoverageDashboardProvider {
 
         DashboardContext context = contextProvider.getContext(session, filter, log);
 
-        CoverageReport report = coverageBuilderService.build(context.getConfigurations(), context.getJobReportingRecords(), context.getScheduledEntries());
+        DashboardContext filteredContext = contextFilter.apply(context, filter);
+
+        CoverageReport report = coverageBuilderService.build(filteredContext.getConfigurations(), filteredContext.getJobReportingRecords(), filteredContext.getScheduledEntries());
 
         CoverageDashboardDto dto = new CoverageDashboardDto();
 

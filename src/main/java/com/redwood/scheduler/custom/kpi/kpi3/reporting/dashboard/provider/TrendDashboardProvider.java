@@ -5,6 +5,7 @@ import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.Dashboard
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.DashboardFilter;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.JobExecutionDto;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.TrendDto;
+import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.DashboardContextFilter;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.JobExecutionMapper;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service.TrendMapper;
 import com.redwood.scheduler.infrastructure.logging.api.Logger;
@@ -12,9 +13,11 @@ import com.redwood.scheduler.infrastructure.logging.api.Logger;
 import java.text.ParseException;
 import java.util.List;
 
+
 public class TrendDashboardProvider {
 
     private final DashboardContextProvider contextProvider = new DashboardContextProvider();
+    private final DashboardContextFilter contextFilter = new DashboardContextFilter();
     private final JobExecutionMapper executionMapper = new JobExecutionMapper();
     private final TrendMapper mapper = new TrendMapper();
 
@@ -25,7 +28,9 @@ public class TrendDashboardProvider {
 
         DashboardContext context = contextProvider.getContext(session, filter, log);
 
-        List<JobExecutionDto> history = executionMapper.map(context.getJobReportingRecords(), filter.getPeriod());
+        DashboardContext filteredContext = contextFilter.apply(context, filter);
+
+        List<JobExecutionDto> history = executionMapper.map(filteredContext.getJobReportingRecords(), filter.getPeriod());
 
 
         if ("weekly".equalsIgnoreCase(filter.getView())) {

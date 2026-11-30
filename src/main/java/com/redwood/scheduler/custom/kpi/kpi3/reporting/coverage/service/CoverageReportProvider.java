@@ -25,7 +25,7 @@ public class CoverageReportProvider {
 
         Set<ReconConfiguration> configurations = provider.loadReconConfigurations(session,log);
 
-        Set<JobReportingRecord> records = new JobReportingRepository().findByPeriod(session, period);
+        Set<JobReportingRecord> records = new JobReportingRepository().findByPeriod(session, period, log);
 
         Set<ScheduledCoverageEntry> scheduledEntries = new ScheduledCoverageRepository().findCoveredConfigurations(session, log);
 

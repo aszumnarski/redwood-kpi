@@ -1,5 +1,6 @@
 package com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service;
 
+import com.redwood.scheduler.api.date.DateTimeZone;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.JobExecutionDto;
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.detail.model.JobReportingRecord;
 
@@ -30,12 +31,8 @@ public class JobExecutionMapper {
         dto.setClearingType(record.getClearingType());
         dto.setJobId(record.getJobId());
         dto.setJobName(record.getJobName());
-        dto.setRunDate(record.getRunDate() == null
-                ? ""
-                : record.getRunDate().toString());
-        dto.setScheduleDate(record.getScheduleDate() == null
-                ? ""
-                : record.getScheduleDate().toString());
+        dto.setRunDate(toISODate(record.getRunDate()));
+        dto.setScheduleDate(toISODate(record.getScheduleDate()));
         dto.setStatus(record.getStatus());
         dto.setErrorDescription(record.getErrorDescription());
         dto.setUserIds(record.getUserIds());
@@ -49,5 +46,10 @@ public class JobExecutionMapper {
         dto.setClearingRate(record.getClearingRate());
 
         return dto;
+    }
+
+    String toISODate(DateTimeZone dateTimeZone){
+        if (dateTimeZone == null) return "";
+        return dateTimeZone.toFormattedString("yyyy-MM-dd");
     }
 }

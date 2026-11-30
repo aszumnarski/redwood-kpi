@@ -2,7 +2,7 @@ package com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.service;
 
 import com.redwood.scheduler.custom.kpi.kpi3.reporting.dashboard.model.*;
 
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -71,16 +71,17 @@ public class TrendMapper {
         target.setNotYetGenerated(source.getNotYetGenerated());
     }
 
-    private List<TrendPointDto> buildPoints(Map<String, List<JobExecutionDto>> buckets) {
+    private List<TrendPointDto> buildPoints(
+            Map<String, List<JobExecutionDto>> buckets) {
 
-        List<TrendPointDto> points = new ArrayList<>();
-
-        for (Map.Entry<String, List<JobExecutionDto>> entry : buckets.entrySet()) {
-
-            points.add(buildPoint(entry.getKey(), entry.getValue()));
-        }
-
-        return points;
+        return buckets.entrySet()
+                .stream()
+                .map(entry -> buildPoint(
+                        entry.getKey(),
+                        entry.getValue()))
+                .sorted(Comparator.comparing(
+                        TrendPointDto::getBucket))
+                .toList();
     }
 
     private TrendPointDto buildPoint(
